@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Media Downloader",
+  "version": "1.0.0",
+  "description": "Find and download images, video and audio on Instagram, YouTube and Facebook.",
+  "permissions": [
+    "scripting",
+    "downloads",
+    "storage",
+    "webRequest",
+    "declarativeContent",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "*://*.instagram.com/*",
+    "*://*.cdninstagram.com/*",
+    "*://*.facebook.com/*",
+    "*://*.fbcdn.net/*",
+    "*://*.youtube.com/*",
+    "*://*.ytimg.com/*",
+    "*://*.threads.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Media Downloader",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "Open Media Downloader"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.instagram.com/*",
+        "*://*.facebook.com/*"
+      ],
+      "js": [
+        "context.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Media Downloader</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <div class="wordmark">Media</div>
+      <div class="host" id="host"></div>
+    </div>
+    <button class="icon-btn" id="rescan" title="Scan again" aria-label="Scan again">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+    </button>
+  </header>
+
+  <nav class="filters">
+    <div class="seg" id="tabs" role="tablist">
+      <button data-type="all" class="on">All <span></span></button>
+      <button data-type="image">Images <span></span></button>
+      <button data-type="video">Video <span></span></button>
+      <button data-type="audio">Audio <span></span></button>
+    </div>
+    <select id="minSize" title="Minimum image size">
+      <option value="0">Any size</option>
+      <option value="100">≥ 100px</option>
+      <option value="300">≥ 300px</option>
+      <option value="800">≥ 800px</option>
+    </select>
+  </nav>
+
+  <main id="list" class="list"></main>
+
+  <footer class="bottom">
+    <label class="check"><input type="checkbox" id="folder"> Save into a folder per site</label>
+    <div class="actions">
+      <button class="text-btn" id="selectAll">Select all</button>
+      <button class="primary" id="download" disabled>Download</button>
+    </div>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
