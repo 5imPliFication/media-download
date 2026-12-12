@@ -13,6 +13,8 @@
   const byEl = new WeakMap(); // video element -> { src, entry, described, framed }
   const POST_LINK = 'a[href*="/p/"], a[href*="/reel/"], a[href*="/reels/"], a[href*="/videos/"], a[href*="/watch"], a[href*="/share/"]';
   const NOISE = /^(follow|following|more|see more|see translation|like|reply|share|send|save|·|\d+[smhdw]|\d+ (sec|min|hour|day|week)s?)$/i;
+  const IG = /(^|\.)instagram\.com$/.test(location.hostname);
+  const IG_RESERVED = /^(p|reel|reels|explore|stories|direct|accounts|about|legal|developer|web|tv)$/i;
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
 
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -36,7 +38,14 @@
     const link = box.querySelector(POST_LINK)?.href || location.href;
 
     let author = '';
-    for (const a of box.getElementsByTagName('a')) {
+    // Instagram: the uploader is the first link to a profile page, /username/.
+    if (IG) {
+      for (const a of box.getElementsByTagName('a')) {
+        const m = a.getAttribute('href')?.match(/^\/([A-Za-z0-9._]{1,30})\/?$/);
+        if (m && !IG_RESERVED.test(m[1])) { author = m[1]; break; }
+      }
+    }
+    for (const a of author ? [] : box.getElementsByTagName('a')) {
       const t = clean(a.textContent);
       if (t.length >= 2 && t.length <= 40 && !NOISE.test(t)) { author = t; break; }
     }
@@ -49,7 +58,12 @@
     }
     if (author && caption.startsWith(author + ' ')) caption = caption.slice(author.length + 1);
 
-    return { author, title: (caption || pageTitle()).slice(0, 140), link };
+    // Single post/reel pages are titled: 'Name on Instagram: "caption"'.
+    const t = pageTitle().match(/^(.+?) on Instagram: ["“]([\s\S]*?)["”]?$/);
+    if (t && !caption) caption = t[2];
+    if (t && !author) author = t[1];
+
+    return { author, caption: caption.slice(0, 300), link };
   }
 
   function grabFrame(video) {
@@ -88,7 +102,7 @@
         seen.push(e);
         if (seen.length > MAX) seen.shift();
       }
-      Object.assign(e, describe(video), { duration: d });
+      Object.assign(e, describe(video), { duration: d }, level === 2 ? { playedAt: Date.now() } : {});
     });
   }
 
@@ -115,6 +129,7 @@
       const rec = track(v);
       if (!rec.described && isFinite(v.duration) && v.duration > 0) {
         rec.described = v.paused ? 1 : 2;
+        if (!v.paused) rec.entry.playedAt = Date.now();
         rec.entry.duration = v.duration;
         Object.assign(rec.entry, describe(v));
         seen.push(rec.entry);

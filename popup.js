@@ -114,29 +114,50 @@ function pairTracks(list) {
 }
 
 // Match a track to the post it came from by duration (the only thing both share).
+// Fallback: the post that started playing closest to when this file was fetched.
 function applyContext(item) {
-  if (item.ctx || !item.duration || item.type === 'image' || !contexts.length) return;
-  let best = null, diff = Infinity;
-  for (const c of contexts) {
-    const d = Math.abs(c.duration - item.duration);
-    if (d < diff) { best = c; diff = d; }
+  if (item.ctx || item.type === 'image' || !contexts.length) return;
+  if (item.duration) {
+    let best = null, diff = Infinity;
+    for (const c of contexts) {
+      const d = Math.abs(c.duration - item.duration);
+      if (d < diff) { best = c; diff = d; }
+    }
+    if (diff < 1) { item.ctx = best; return; }
   }
-  if (diff < 1) item.ctx = best;
+  if (item.t) {
+    let best = null, diff = Infinity;
+    for (const c of contexts) {
+      if (!c.playedAt) continue;
+      const d = Math.abs(c.playedAt - item.t);
+      if (d < diff) { best = c; diff = d; }
+    }
+    if (diff < 8000) item.ctx = best;
+  }
+}
+
+// "uploader · first few words of the caption"
+function shortCaption(text, words = 8) {
+  const w = (text || '').replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  return w.slice(0, words).join(' ') + (w.length > words ? '…' : '');
+}
+function postTitle(c) {
+  if (!c) return '';
+  return [c.author, shortCaption(c.caption || c.title)].filter(Boolean).join(' · ');
 }
 
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-const displayName = (item) => item.ctx?.title || item.ctx?.author || nameOf(item);
+const displayName = (item) => postTitle(item.ctx) || nameOf(item);
 
 function mergedName(item) {
   const c = item.ctx;
-  const base = c ? [c.author, c.title].filter(Boolean).join(' - ')
+  const base = postTitle(c) ? postTitle(c).replace(/…$/, '').replace(' · ', ' - ')
     : item.asset ? `${host.replace(/^www\./, '').split('.')[0]}-${item.asset}` : nameOf(item);
   return base.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 100) + '.mp4';
 }
 
 function metaOf(item) {
   const parts = [];
-  if (item.ctx?.author && item.ctx.title !== item.ctx.author) parts.push(item.ctx.author);
   parts.push(item.stream ? 'stream playlist' : item.pair ? 'video with sound' : item.type);
   if (item.duration && item.type !== 'image') parts.push(fmtTime(item.duration));
   if (item.w && item.h) parts.push(`${item.w}×${item.h}`);
